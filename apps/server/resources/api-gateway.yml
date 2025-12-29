@@ -1,0 +1,12 @@
+---
+Resources:
+  DenyFailureGatewayResponse:
+    Type: AWS::ApiGateway::GatewayResponse
+    Properties:
+      ResponseTemplates:
+        application/json: |
+          { "message":"$context.authorizer.errorMessage" }
+      ResponseType: ACCESS_DENIED
+      RestApiId:
+        Ref: ApiGatewayRestApi
+      StatusCode: '403'

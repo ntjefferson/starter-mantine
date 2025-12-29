@@ -1,0 +1,7 @@
+---
+Conditions:
+
+  isDev:
+    Fn::Equals:
+      - ${self:custom.stage}
+      - dev

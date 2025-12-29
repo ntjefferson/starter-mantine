@@ -1,0 +1,38 @@
+---
+Resources:
+  RedisCluster:
+    Type: AWS::ElastiCache::CacheCluster
+    Properties:
+      CacheNodeType: cache.t2.micro
+      Engine: redis
+      NumCacheNodes: 1
+      ClusterName: "queshme-redis-${self:custom.stage}"
+      VpcSecurityGroupIds: !Ref LambdaSecurityGroup
+      CacheSubnetGroupName: !Ref RedisSubnetGroup
+      CacheParameterGroupName: !Ref RedisParameterGroup
+
+  RedisSubnetGroup:
+    Type: AWS::ElastiCache::SubnetGroup
+    Properties:
+      Description: "Subnet group for Redis"
+      SubnetIds: ${self:custom.privateSubnets}
+
+  RedisSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: "Security group for Redis"
+      VpcId: !GetAtt VPC.VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 6379
+          ToPort: 6379
+          CidrIp: 0.0.0.0/0 # Adjust this to restrict access
+
+  RedisParameterGroup:
+    Type: AWS::ElastiCache::ParameterGroup
+    Properties:
+      CacheParameterGroupFamily: redis3.2
+      Description: "Parameter group for Redis"
+      Parameters:
+        maxmemory-policy: allkeys-lru
+        notify-keyspace-events: Ex

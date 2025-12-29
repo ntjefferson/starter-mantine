@@ -1,0 +1,13 @@
+@layer theme, base, mantine, components, utilities;
+
+@import 'tailwindcss';
+
+.random-class { display: inline-block !important; }
+@import '@mantine/core/styles.layer.css';
+@import '@mantine/charts/styles.css';
+@import '@mantine/spotlight/styles.css';
+@import '@mantine/notifications/styles.css';
+@import '@mantine/dates/styles.css';
+@import '@mantine/dropzone/styles.css';
+
+.firebase-emulator-warning { display: none; }

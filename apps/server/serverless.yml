@@ -1,0 +1,117 @@
+service: quesh
+
+frameworkVersion: "3"
+
+package:
+  individually: true
+
+provider:
+  name: aws
+  stage: dev
+  runtime: nodejs20.x
+  memorySize: 256
+  architecture: arm64
+  apiGateway:
+    cors: true
+  vpc:
+    subnetIds: ${self:custom.privateSubnets}
+    securityGroupIds:
+      - !Ref LambdaSecurityGroup
+  logs:
+    restApi: false
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - secretsmanager:GetSecretValue
+          Resource:
+            - !Ref SecretsManagerRDSProxyUser
+  environment:
+    APP_URL: ${self:custom.env.APP_URL}
+    API_URL: ${self:custom.env.API_URL}
+    AWS_NODEJS_CONNECTION_REUSE_ENABLED: "1"
+    DB_NAME: ${self:custom.env.DB_NAME}
+    DB_HOST: ${self:custom.env.DB_HOST}
+    DB_PORT: ${self:custom.env.DB_PORT}
+    SECRETS_MANAGER_DB_SECRET: ${self:custom.env.SECRETS_MANAGER_PROXY_SECRET}
+    ENVIRONMENT: ${self:custom.stage}
+
+custom:
+  associateWaf:
+    name: waf-api-gateway-${self:custom.stage}
+    version: V2
+  enabled:
+    dev: false
+    staging: true
+    prod: true
+  stage: ${opt:stage, self:provider.stage}
+  env: ${file(env.yml):${self:custom.stage}}
+  privateSubnets:
+    - !GetAtt PrivateSubnetA.SubnetId
+    - !GetAtt PrivateSubnetB.SubnetId
+  esbuild:
+    minify: true
+    sourcemap: false
+    target: "node20"
+    external:
+      - "@aws-sdk/*"
+    packager: "yarn"
+  serverless-offline:
+    httpPort: 3001
+    host: 0.0.0.0
+
+functions:
+  dbMigration:
+    handler: src/lambdas/db/migration.handler
+    timeout: 30
+    environment:
+      SECRETS_MANAGER_DB_SECRET: ${self:custom.env.SECRETS_MANAGER_DB_SECRET}
+      DB_HOST: ${self:custom.env.DB_HOST_MIGRATION}
+    iamRoleStatementsInherit: true
+    iamRoleStatements:
+      - Effect: Allow
+        Action:
+          - secretsmanager:GetSecretValue
+        Resource:
+          - !GetAtt RDSInstance.MasterUserSecret.SecretArn
+
+  firebaseAuthorizer:
+    environment:
+      AWS_ACCOUNT_ID: !Sub ${AWS::AccountId}
+      AWS_API_GATEWAY_ID: !Ref ApiGatewayRestApi
+      FIREBASE_CLIENT_EMAIL: ${ssm:/${self:custom.stage}/firebase/client-email}
+      FIREBASE_PRIVATE_KEY: ${ssm:/${self:custom.stage}/firebase/private-key}
+      FIREBASE_PROJECT_ID: ${ssm:/${self:custom.stage}/firebase/project-id}
+    handler: src/lambdas/api/authorizer/firebase.handler
+    vpc: ~
+
+  ### Auth
+  getAuth:
+    handler: src/lambdas/api/auth/getAuth.handler
+    events:
+      - http:
+          method: GET
+          path: /auth
+          authorizer: firebaseAuthorizer
+          cors: true
+          
+resources:
+  - ${file(resources/_conditions.yml)}
+  - ${file(resources/api-gateway.yml)}
+  - ${file(resources/cloudfront.yml)}
+  - ${file(resources/nat-gateway.yml)}
+  - ${file(resources/rds-proxy.yml)}
+  - ${file(resources/rds.yml)}
+  - ${file(resources/s3.yml)}
+  - ${file(resources/secrets-manager.yml)}
+  - ${file(resources/security-group.yml)}
+  - ${file(resources/vpc.yml)}
+  - ${file(resources/waf.yml)}
+
+plugins:
+  - serverless-associate-waf
+  - serverless-esbuild
+  - serverless-iam-roles-per-function
+  - serverless-offline
+  - serverless-analyze-bundle-plugin

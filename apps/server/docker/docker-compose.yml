@@ -1,0 +1,64 @@
+version: '3.9'
+
+name: quesh
+
+services:
+  # serverless-offline:
+  #   build:
+  #     context: ../
+  #     dockerfile: ./docker/offline/Dockerfile
+  #   ports:
+  #     - 3001:3001
+  #   environment:
+  #     - FIREBASE_AUTH_EMULATOR_HOST=firebase:9099
+  #   volumes:
+  #     - ../:/app
+  #     - /app/node_modules
+    
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - 5432:5432
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_USER=postgres
+
+  firebase:
+    build:
+      context: ./firebase
+      dockerfile: Dockerfile
+    ports:
+      - "9099:9099"  # Map host port 9099 to container port 9099
+      - "4000:4000"
+    environment:
+      - FIREBASE_AUTH_EMULATOR_HOST=host.docker.internal:9099
+    volumes:
+      - firebase:/app  # Mount local directory containing Firebase configuration files
+
+  stripe:
+    image: stripemock/stripe-mock:latest
+    ports:
+      - 12111:12111
+      - 12112:12112
+
+  stripe-cli:
+    image: stripe/stripe-cli
+    container_name: stripe-cli
+    network_mode: host
+    command: "listen --api-key $${STRIPE_API_KEY} --device-name $${STRIPE_DEVICE_NAME} --forward-to host.docker.internal:3001/dev/stripe/webhook"
+    env_file:
+      - ./stripe/stripe_cli.env
+
+  redis:
+    image: redis:latest
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis:/data
+
+volumes:
+  postgres:
+  firebase:
+  redis:

@@ -1,0 +1,186 @@
+---
+
+Resources:
+
+  WAFAPIGateway:
+    Type: AWS::WAFv2::WebACL
+    Properties:
+      DefaultAction:
+        Allow: {}
+      Name: waf-api-gateway-${self:custom.stage}
+      Rules:
+        # - Action:
+        #     Allow: {}
+        #   Name: origin-verify
+        #   Priority: 0
+        #   Statement:
+        #     ByteMatchStatement:
+        #       FieldToMatch:
+        #         SingleHeader:
+        #           Name: X-Origin-Verify
+        #       PositionalConstraint: EXACTLY
+        #       SearchString: !Join 
+        #         - ''
+        #         - - "{{resolve:secretsmanager:"
+        #           - !Ref SecretsManagerOriginVerify
+        #           - ":SecretString:HEADERVALUE}}"
+        #       TextTransformations:
+        #         - Type: NONE
+        #           Priority: 0
+        #   VisibilityConfig:
+        #     CloudWatchMetricsEnabled: true
+        #     MetricName: metric-origin-verify
+        #     SampledRequestsEnabled: true
+        - Name: aws-managed-rule-common-rule
+          OverrideAction:
+            None: {}
+          Priority: 0
+          Statement:
+            ManagedRuleGroupStatement:
+              ExcludedRules:
+                - Name: NoUserAgent_HEADER
+              Name: AWSManagedRulesCommonRuleSet
+              VendorName: AWS
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: true
+            MetricName: metric-common-rule
+            SampledRequestsEnabled: true
+        - Name: aws-managed-rule-sql-injection
+          OverrideAction:
+            None: {}
+          Priority: 1
+          Statement:
+            ManagedRuleGroupStatement:
+              Name: AWSManagedRulesSQLiRuleSet
+              VendorName: AWS
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: true
+            MetricName: metric-sql-injection
+            SampledRequestsEnabled: true
+        - Name: aws-managed-rule-bad-inputs
+          OverrideAction:
+            None: {}
+          Priority: 2
+          Statement:
+            ManagedRuleGroupStatement:
+              Name: AWSManagedRulesKnownBadInputsRuleSet
+              VendorName: AWS
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: true
+            MetricName: metric-bad-input
+            SampledRequestsEnabled: true
+        - Name: aws-managed-rule-ip-reputation
+          OverrideAction:
+            None: {}
+          Priority: 3
+          Statement:
+            ManagedRuleGroupStatement:
+              Name: AWSManagedRulesAmazonIpReputationList
+              VendorName: AWS
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: true
+            MetricName: metric-ip-reputation
+            SampledRequestsEnabled: true
+        - Action:
+            Block: {}
+          Name: source-ip-rate-limit
+          Priority: 4
+          Statement:
+            RateBasedStatement:
+              AggregateKeyType: IP
+              Limit: ${self:custom.env.IP_RATE_LIMIT}
+          VisibilityConfig:
+            CloudWatchMetricsEnabled: true
+            MetricName: metric-source-ip-rate-limit
+            SampledRequestsEnabled: true
+      Scope: REGIONAL
+      VisibilityConfig:
+        CloudWatchMetricsEnabled: true
+        MetricName: metric-waf-api-gateway-web-acl
+        SampledRequestsEnabled: true
+
+  # WAFCloudfront:
+  #   Type: AWS::WAFv2::WebACL
+  #   Properties:
+  #     DefaultAction:
+  #       Allow: {}
+  #     Name: waf-cloudfront-api
+  #     Rules:
+  #       - Name: aws-managed-rule-common-rule
+  #         OverrideAction:
+  #           None: {}
+  #         Priority: 0
+  #         Statement:
+  #           ManagedRuleGroupStatement:
+  #             ExcludedRules:
+  #               - Name: NoUserAgent_HEADER
+  #             Name: AWSManagedRulesCommonRuleSet
+  #             VendorName: AWS
+  #         VisibilityConfig:
+  #           CloudWatchMetricsEnabled: true
+  #           MetricName: metric-common-rule
+  #           SampledRequestsEnabled: true
+  #       - Name: aws-managed-rule-sql-injection
+  #         OverrideAction:
+  #           None: {}
+  #         Priority: 1
+  #         Statement:
+  #           ManagedRuleGroupStatement:
+  #             Name: AWSManagedRulesSQLiRuleSet
+  #             VendorName: AWS
+  #         VisibilityConfig:
+  #           CloudWatchMetricsEnabled: true
+  #           MetricName: metric-sql-injection
+  #           SampledRequestsEnabled: true
+  #       - Name: aws-managed-rule-bad-inputs
+  #         OverrideAction:
+  #           None: {}
+  #         Priority: 2
+  #         Statement:
+  #           ManagedRuleGroupStatement:
+  #             Name: AWSManagedRulesKnownBadInputsRuleSet
+  #             VendorName: AWS
+  #         VisibilityConfig:
+  #           CloudWatchMetricsEnabled: true
+  #           MetricName: metric-bad-input
+  #           SampledRequestsEnabled: true
+  #       - Name: aws-managed-rule-ip-reputation
+  #         OverrideAction:
+  #           None: {}
+  #         Priority: 3
+  #         Statement:
+  #           ManagedRuleGroupStatement:
+  #             Name: AWSManagedRulesAmazonIpReputationList
+  #             VendorName: AWS
+  #         VisibilityConfig:
+  #           CloudWatchMetricsEnabled: true
+  #           MetricName: metric-ip-reputation
+  #           SampledRequestsEnabled: true
+  #       - Action:
+  #           Block: {}
+  #         Name: source-ip-rate-limit
+  #         Priority: 4
+  #         Statement:
+  #           RateBasedStatement:
+  #             AggregateKeyType: IP
+  #             Limit: ${self:custom.env.IP_RATE_LIMIT}
+  #         VisibilityConfig:
+  #           CloudWatchMetricsEnabled: true
+  #           MetricName: metric-source-ip-rate-limit
+  #           SampledRequestsEnabled: true
+  #     Scope: CLOUDFRONT
+  #     VisibilityConfig:
+  #       CloudWatchMetricsEnabled: true
+  #       MetricName: metric-waf-cloudfront-api-web-acl
+  #       SampledRequestsEnabled: true
+
+  WAFIPSetDevAccess:
+    Type: AWS::WAFv2::IPSet
+    Properties:
+      Addresses:
+        - 152.117.79.68/32
+      Description: IP Addresses that can access the dev account.
+      IPAddressVersion: IPV4
+      Name: dev-access
+      Scope: CLOUDFRONT
+    Condition: isDev

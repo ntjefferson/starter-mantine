@@ -1,0 +1,25 @@
+---
+Resources:
+
+  LambdaSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Security group for private lambdas
+      Tags:
+        - Key: Name
+          Value: lambda-sg
+      VpcId: !GetAtt VPC.VpcId
+
+  SecurityGroupHTTPS:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allows for inbound HTTPS.
+      SecurityGroupIngress:
+        - CidrIp: 10.0.0.0/16
+          FromPort: 443
+          IpProtocol: tcp
+          ToPort: 443
+      Tags:
+        - Key: Name
+          Value: https-sg
+      VpcId: !GetAtt VPC.VpcId

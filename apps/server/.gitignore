@@ -1,0 +1,10 @@
+node_modules
+.serverless
+.build
+.esbuild
+emulator
+
+# debug
+npm-debug.log*
+
+**.env

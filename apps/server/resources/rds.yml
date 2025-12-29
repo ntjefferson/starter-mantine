@@ -1,0 +1,46 @@
+---
+Resources:
+
+  RDSInstance:
+    Type: AWS::RDS::DBInstance
+    Properties:
+      AllocatedStorage: ${self:custom.env.RDS.STORAGE}
+      DBInstanceClass: ${self:custom.env.RDS.INSTANCE_CLASS}
+      DBName: ${self:custom.env.DB_NAME}
+      DBSubnetGroupName: !Ref RDSSubnetGroup
+      DBParameterGroupName: !GetAtt RDSParameterGroup.DBParameterGroupName
+      Engine: postgres
+      EngineVersion: '17.5'
+      ManageMasterUserPassword: true
+      MasterUsername: ${self:custom.stage}_master
+      MultiAZ: ${self:custom.env.RDS.MULTI_AZ}
+      PubliclyAccessible: false
+      StorageEncrypted: true
+      VPCSecurityGroups:
+        - !GetAtt RDSSecurityGroup.GroupId
+
+  RDSSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Security group for RDS
+      SecurityGroupIngress:
+        - CidrIp: !GetAtt VPC.CidrBlock
+          FromPort: 5432
+          IpProtocol: tcp
+          ToPort: 5432
+      VpcId: !GetAtt VPC.VpcId
+
+  RDSSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: RDS subnet group
+      SubnetIds: ${self:custom.privateSubnets}
+
+  RDSParameterGroup:
+    Type: AWS::RDS::DBParameterGroup
+    Properties:
+      Family: postgres17
+      DBParameterGroupName: "rds-parameter-group-${self:custom.stage}"
+      Description: 'Parameter group for Postgres 16'
+      Parameters:
+        "rds.force_ssl": 0

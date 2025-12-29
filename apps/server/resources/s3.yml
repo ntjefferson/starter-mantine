@@ -1,0 +1,61 @@
+---
+Resources:
+  S3ProfilePicture:
+    Type: AWS::S3::Bucket
+    Properties:
+      AccessControl: Private
+      BucketName: "queshme-profile-${self:custom.stage}"
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders:
+            - "*"
+            AllowedMethods:
+            - "PUT"
+            - "POST"
+            - "DELETE"
+            - "GET"
+            AllowedOrigins:
+            - "*"
+
+  S3ProfilePicturePolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref S3ProfilePicture
+      PolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal:
+              CanonicalUser: !GetAtt CloudFrontS3OriginAccessIdentity.S3CanonicalUserId
+            Action: s3:GetObject
+            Resource:
+              - !Join ['', [!GetAtt S3ProfilePicture.Arn, '/*']]
+
+  S3HeaderPicture:
+    Type: AWS::S3::Bucket
+    Properties:
+      AccessControl: Private
+      BucketName: "queshme-header-${self:custom.stage}"
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders:
+            - "*"
+            AllowedMethods:
+            - "PUT"
+            - "POST"
+            - "DELETE"
+            - "GET"
+            AllowedOrigins:
+            - "*"
+
+  S3HeaderPicturePolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref S3HeaderPicture
+      PolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal:
+              CanonicalUser: !GetAtt CloudFrontS3OriginAccessIdentity.S3CanonicalUserId
+            Action: s3:GetObject
+            Resource:
+              - !Join ['', [!GetAtt S3HeaderPicture.Arn, '/*']]
