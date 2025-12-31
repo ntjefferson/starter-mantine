@@ -18,6 +18,7 @@ export default {
       .addColumn('fb_id', 'varchar', (col) => col.unique().notNull())
       .addColumn('email', 'varchar', (col) => col.unique().notNull())
       .addColumn('username', 'varchar')
+      .addColumn('delete_scheduled', 'timestamptz')
       .addColumn('created_at', 'timestamptz', (col) =>
         col.defaultTo(sql`now()`).notNull()
       )

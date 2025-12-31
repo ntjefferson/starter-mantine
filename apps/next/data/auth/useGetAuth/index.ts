@@ -1,12 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import type { UserTableType } from "@/shared/types/db/user";
 import { apiClient } from "@/utils/apiClient";
 import { useAuthContext } from "@/context/AuthContext";
-
-export type GetAuthResponse = {
-  id: UserTableType['id'];
-  username: UserTableType['username'];
-}
+import type { GetAuthResponse } from "@/shared/types/api/auth/getAuth";
 
 type GetAuthInput = {
   token?: string;

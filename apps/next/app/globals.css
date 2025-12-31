@@ -10,4 +10,10 @@
 @import '@mantine/dates/styles.css';
 @import '@mantine/dropzone/styles.css';
 
+html,
+body {
+  background-color: var(--mantine-color-dark-9);
+  min-height: 100%;
+}
+
 .firebase-emulator-warning { display: none; }

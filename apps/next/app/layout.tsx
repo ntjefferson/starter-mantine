@@ -17,6 +17,7 @@ import {
 // import { Header } from "@/components/layout/Header/Header";
 import { ClientProviders } from "@/providers/client";
 import { Notifications } from "@mantine/notifications";
+import { Header } from "@/components/layout/Header/Header";
 // import PlausibleProvider from "next-plausible";
 
 export default function RootLayout({
@@ -45,24 +46,11 @@ export default function RootLayout({
 							fontFamily: "var(--font-roboto), system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
 						},
             primaryColor: "blue",
-            colors: {
-              dark: [
-                "#f8f9fa", // dark[0]
-                "#b8b8b8", // dark[1]
-                "#828282",
-                "#696969",
-                "#424242",
-                "#3b3b3b",
-                "#1f1f1f",
-                "#141414",
-                "#141414",
-                "#141414", // dark[9]
-              ],
-            },
           }}
         >
           <ClientProviders>
             <Notifications />
+            <Header />
             <div className="min-h-screen w-full">{children}</div>
           </ClientProviders>
         </MantineProvider>

@@ -12,6 +12,7 @@ export const UserTableZod = z.object({
       /^[a-zA-Z0-9_]+$/,
       "Username can only contain letters, numbers, and underscores"
     ),
+  deleteScheduled: z.date().nullish(),
   createdBy: z.string(),
   createdAt: z.date().default(new Date()),
   modifiedBy: z.string().nullish(),
